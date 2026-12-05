@@ -4,7 +4,7 @@
   "description": "Ever CLI native binary for macOS arm64",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ever-co/ever-cli.git"
+    "url": "git+https://github.com/ever-co/cli.git"
   },
   "os": [
     "darwin"

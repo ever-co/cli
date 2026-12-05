@@ -4,7 +4,7 @@
   "description": "Ever CLI native binary for Linux arm64 GNU",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ever-co/ever-cli.git"
+    "url": "git+https://github.com/ever-co/cli.git"
   },
   "os": [
     "linux"
