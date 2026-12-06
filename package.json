@@ -49,7 +49,7 @@
     "ecosystem"
   ],
   "bugs": {
-    "url": "https://github.com/ever-co/ever-cli/issues"
+    "url": "https://github.com/ever-co/cli/issues"
   },
   "devDependencies": {
     "np": "^10.2.0"
