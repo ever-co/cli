@@ -462,7 +462,7 @@ brew install ever-co/tap/ever
 curl -fsSL https://cli.ever.co/install.sh | sh
 
 # GitHub Releases (manual download)
-# https://github.com/ever-co/ever-cli/releases/latest
+# https://github.com/ever-co/cli/releases/latest
 
 # Windows installer (MSI or winget)
 winget install ever-co.ever-cli
@@ -556,7 +556,7 @@ The router ships with a hardcoded catalog that maps product names to package coo
   "dev":       { "npm": "ever-dev-cli",       "crate": "ever-dev-cli",       "repo": "ever-co/ever-dev-cli" },
   "cloc":      { "npm": "ever-cloc-cli",      "crate": "ever-cloc-cli",      "repo": "ever-co/ever-cloc-cli" },
   "demand":    { "npm": "ever-demand-cli",    "crate": "ever-demand-cli",    "repo": "ever-co/ever-demand-cli" },
-  "traduora":  { "npm": "ever-traduora-cli",  "crate": "ever-traduora-cli",  "repo": "ever-co/ever-traduora-cli" },
+  "traduora":  { "npm": "ever-traduora-cli",  "crate": "ever-traduora-cli",  "repo": "ever-co/traduora-cli" },
   "tech":      { "npm": "ever-tech-cli",      "crate": "ever-tech-cli",      "repo": "ever-co/ever-tech-cli" },
   "saas":      { "npm": "ever-saas-cli",      "crate": "ever-saas-cli",      "repo": "ever-co/ever-saas-cli" },
   "docs":      { "npm": "ever-docs-cli",      "crate": "ever-docs-cli",      "repo": "ever-co/ever-docs-cli" },
