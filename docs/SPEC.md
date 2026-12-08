@@ -687,7 +687,7 @@ Every sub-CLI is accessible via a short alias that omits the `ever-` prefix. Thi
 
 ### How It Works
 
-**For npm packages:** The `bin` field in `package.json` registers both names pointing to the same script. When a user runs `npm install -g ever-teams-cli`, both `teams` and `ever-teams` are symlinked into the user's PATH.
+**For npm packages:** The `bin` field in the sub-CLI's `package.json` registers both names pointing to the same script. Once a sub-CLI ships its `bin` map this way, `npm install -g ever-teams-cli` (for example) symlinks both `teams` and `ever-teams` into the user's PATH. (The published 0.0.x placeholder packages register only the prefixed name so far.)
 
 ```json
 {
