@@ -683,7 +683,7 @@ ever-os 0.3.1
 
 ## Short Alias Commands
 
-Every sub-CLI is accessible via a short alias that omits the `ever-` prefix. This means `teams start timer`, `works init`, and `gauzy export invoices` all work as top-level commands.
+Every sub-CLI is meant to be accessible via a short alias that omits the `ever-` prefix. Once a sub-CLI registers its alias (see below), `teams start timer`, `works init`, and `gauzy export invoices` all work as top-level commands.
 
 ### How It Works
 
