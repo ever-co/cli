@@ -15,7 +15,7 @@ ever os run agents
 ever os plugin install yo
 ever teams notify kostya
 ever teams add member vanya
-ever cloc start timer
+ever teams start timer
 ever gauzy export invoices --format=csv
 ever dev setup workspace
 ```
@@ -171,7 +171,6 @@ All product CLIs in the Ever ecosystem. Each sub-CLI exposes **three command nam
 | **hust** | `hust` | `ever-hust` | `ever hust <cmd>` | `ever-hust-cli` | `ever-hust-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-hust-cli)) |
 | **jobs** | `jobs` | `ever-jobs` | `ever jobs <cmd>` | `ever-jobs-cli` | `ever-jobs-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-jobs-cli)) |
 | **dev** | `dev` | `ever-dev` | `ever dev <cmd>` | `ever-dev-cli` | `ever-dev-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-dev-cli)) |
-| **cloc** | `cloc` | `ever-cloc` | `ever cloc <cmd>` | `ever-cloc-cli` | `ever-cloc-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-cloc-cli)) |
 | **demand** | `demand` | `ever-demand` | `ever demand <cmd>` | `ever-demand-cli` | `ever-demand-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-demand-cli)) |
 | **traduora** | `traduora` | `ever-traduora` | `ever traduora <cmd>` | `ever-traduora-cli` | `ever-traduora-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-traduora-cli)) |
 | **tech** | `tech` | `ever-tech` | `ever tech <cmd>` | `ever-tech-cli` | `ever-tech-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-tech-cli)) |
@@ -181,7 +180,7 @@ All product CLIs in the Ever ecosystem. Each sub-CLI exposes **three command nam
 | **shop** | `shop` | `ever-shop` | `ever shop <cmd>` | `ever-shop-cli` | `ever-shop-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-shop-cli)) |
 | **iq** | `iq` | `ever-iq` | `ever iq <cmd>` | `ever-iq-cli` | `ever-iq-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-iq-cli)) |
 
-> **Note:** The short alias (e.g. `cloc`, `teams`) and the prefixed binary (e.g. `ever-cloc`, `ever-teams`) both point to the same underlying executable. See **"Short Alias Commands"** below for how this is implemented.
+> **Note:** The short alias (e.g. `teams`, `gauzy`) and the prefixed binary (e.g. `ever-teams`, `ever-gauzy`) both point to the same underlying executable. See **"Short Alias Commands"** below for how this is implemented.
 
 ---
 
@@ -554,7 +553,6 @@ The router ships with a hardcoded catalog that maps product names to package coo
   "hust":      { "npm": "ever-hust-cli",      "crate": "ever-hust-cli",      "repo": "ever-co/ever-hust-cli" },
   "jobs":      { "npm": "ever-jobs-cli",      "crate": "ever-jobs-cli",      "repo": "ever-co/ever-jobs-cli" },
   "dev":       { "npm": "ever-dev-cli",       "crate": "ever-dev-cli",       "repo": "ever-co/ever-dev-cli" },
-  "cloc":      { "npm": "ever-cloc-cli",      "crate": "ever-cloc-cli",      "repo": "ever-co/ever-cloc-cli" },
   "demand":    { "npm": "ever-demand-cli",    "crate": "ever-demand-cli",    "repo": "ever-co/ever-demand-cli" },
   "traduora":  { "npm": "ever-traduora-cli",  "crate": "ever-traduora-cli",  "repo": "ever-co/traduora-cli" },
   "tech":      { "npm": "ever-tech-cli",      "crate": "ever-tech-cli",      "repo": "ever-co/ever-tech-cli" },
@@ -685,17 +683,17 @@ ever-os 0.3.1
 
 ## Short Alias Commands
 
-Every sub-CLI is accessible via a short alias that omits the `ever-` prefix. This means `cloc start timer`, `teams notify kostya`, and `gauzy export invoices` all work as top-level commands.
+Every sub-CLI is meant to be accessible via a short alias that omits the `ever-` prefix. Once a sub-CLI registers its alias (see below), `teams start timer`, `works init`, and `gauzy export invoices` all work as top-level commands.
 
 ### How It Works
 
-**For npm packages:** The `bin` field in `package.json` registers both names pointing to the same script. When a user runs `npm install -g ever-cloc-cli`, both `cloc` and `ever-cloc` are symlinked into the user's PATH.
+**For npm packages:** The `bin` field in the sub-CLI's `package.json` registers both names pointing to the same script. Once a sub-CLI ships its `bin` map this way, `npm install -g ever-teams-cli` (for example) symlinks both `teams` and `ever-teams` into the user's PATH. (The published 0.0.x placeholder packages register only the prefixed name so far.)
 
 ```json
 {
   "bin": {
-    "cloc": "./bin/cli.js",
-    "ever-cloc": "./bin/cli.js"
+    "teams": "./bin/cli.js",
+    "ever-teams": "./bin/cli.js"
   }
 }
 ```
@@ -706,17 +704,17 @@ Every sub-CLI is accessible via a short alias that omits the `ever-` prefix. Thi
 
 ```toml
 [[bin]]
-name = "ever-cloc"
+name = "ever-teams"
 path = "src/main.rs"
 
 [[bin]]
-name = "cloc"
+name = "teams"
 path = "src/main.rs"
 ```
 
 *Option B — Post-install symlink:*
 
-The install script creates a symlink: `ln -sf ever-cloc /usr/local/bin/cloc`
+The install script creates a symlink: `ln -sf ever-teams /usr/local/bin/teams`
 
 ### Conflict Handling
 
@@ -726,7 +724,6 @@ Short aliases like `teams`, `rec`, `demand` are unlikely to conflict with existi
 |---|---|---|
 | `os` | Low | No standard binary uses this name |
 | `dev` | Medium | Some systems have `/dev` references; unlikely binary conflict |
-| `cloc` | ⚠️ High | `cloc` is a well-known lines-of-code counter tool |
 | `jobs` | ⚠️ High | `jobs` is a Bash/Zsh shell built-in for background job control |
 | `tech` | Low | No known conflicts |
 | `docs` | Low | No known conflicts |
@@ -745,7 +742,7 @@ Short aliases like `teams`, `rec`, `demand` are unlikely to conflict with existi
 **Conflict resolution strategy:**
 
 1. The sub-CLI npm package registers the short alias in `bin` by default.
-2. If a user already has a conflicting binary (e.g. they have the `cloc` line-counter installed), npm will warn on install. The user can still invoke via `ever-cloc` or `ever cloc`.
+2. If a user already has a conflicting binary (e.g. another tool already installed a `docs` binary), npm will warn on install. The user can still invoke via `ever-docs` or `ever docs`.
 3. The `ever doctor` command should detect and report alias conflicts:
 
 ```
@@ -755,23 +752,23 @@ Checking short aliases...
 
 ✓ gauzy       → /usr/local/bin/gauzy (ever-gauzy-cli)
 ✓ teams       → /usr/local/bin/teams (ever-teams-cli)
-⚠ cloc        → /usr/bin/cloc (CONFLICT: existing binary found, not ever-cloc)
-               The 'cloc' alias is shadowed by an existing binary.
-               Use 'ever cloc' or 'ever-cloc' instead.
+⚠ docs        → /usr/bin/docs (CONFLICT: existing binary found, not ever-docs)
+               The 'docs' alias is shadowed by an existing binary.
+               Use 'ever docs' or 'ever-docs' instead.
 ✓ demand      → /usr/local/bin/demand (ever-demand-cli)
 ```
 
 ### Priority Order
 
-When a user types a bare command like `cloc start timer`, the shell resolves it via standard PATH lookup. The command that appears **first** in PATH wins. There is no special Ever-level logic for short aliases — they are just regular binaries/symlinks on PATH.
+When a user types a bare command like `teams start timer`, the shell resolves it via standard PATH lookup. The command that appears **first** in PATH wins. There is no special Ever-level logic for short aliases — they are just regular binaries/symlinks on PATH.
 
 The three invocation modes have different resolution paths:
 
 | Mode | Resolution | Requires |
 |---|---|---|
-| `ever cloc <cmd>` | Router looks up manifest/PATH for `ever-cloc` | `ever` router installed |
-| `ever-cloc <cmd>` | Direct PATH lookup for `ever-cloc` binary | Sub-CLI installed |
-| `cloc <cmd>` | Direct PATH lookup for `cloc` binary (short alias) | Sub-CLI installed, no conflicts |
+| `ever teams <cmd>` | Router looks up manifest/PATH for `ever-teams` | `ever` router installed |
+| `ever-teams <cmd>` | Direct PATH lookup for `ever-teams` binary | Sub-CLI installed |
+| `teams <cmd>` | Direct PATH lookup for `teams` binary (short alias) | Sub-CLI installed, no conflicts |
 
 ---
 
@@ -818,7 +815,6 @@ rec           ✗ not installed
 hust          ✗ not installed
 jobs          ✗ not installed
 dev           ✓ installed  0.1.0      path
-cloc          ✗ not installed
 demand        ✗ not installed
 traduora      ✗ not installed
 tech          ✗ not installed

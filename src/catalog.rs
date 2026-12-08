@@ -22,10 +22,6 @@ pub const PRODUCT_CATALOG: &[CatalogEntry] = &[
         npm_package: "ever-teams-cli",
     },
     CatalogEntry {
-        product: "cloc",
-        npm_package: "ever-cloc-cli",
-    },
-    CatalogEntry {
         product: "rec",
         npm_package: "ever-rec-cli",
     },
