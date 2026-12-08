@@ -16,7 +16,7 @@ pub fn run() -> RouterResult<()> {
     println!();
     println!("EXAMPLES:");
     println!("  ever works init");
-    println!("  ever cloc start timer");
+    println!("  ever teams start timer");
     println!("  ever os run agents --verbose");
     println!();
     println!("BUILT-IN COMMANDS:");

@@ -28,14 +28,14 @@ Examples:
 
 ```bash
 ever works init
-ever cloc start timer
+ever teams start timer
 ever os run agents
 ```
 
 The router itself must stay small. It should:
 
 - recognize a small set of built-in commands
-- resolve product CLIs such as `ever-works`, `ever-cloc`, `ever-os`
+- resolve product CLIs such as `ever-works`, `ever-teams`, `ever-os`
 - forward all remaining arguments to the resolved product binary
 - maintain local installation/discovery metadata
 - provide a clear install and diagnostic experience
@@ -45,7 +45,7 @@ The router must not contain product business logic.
 Product logic remains inside standalone CLIs such as:
 
 - `ever-works-cli`
-- `ever-cloc-cli`
+- `ever-teams-cli`
 - `ever-os-cli`
 - `ever-gauzy-cli`
 
@@ -288,7 +288,7 @@ For MVP, it is acceptable to:
 - include the full static list from `SPEC.md`, or
 - include a minimal initial list with at least:
   - `works`
-  - `cloc`
+  - `teams`
   - `os`
   - `gauzy`
 
@@ -401,7 +401,7 @@ The root router handles:
 Short aliases such as:
 
 - `works ...`
-- `cloc ...`
+- `teams ...`
 
 are primarily the responsibility of each sub-CLI package and its installation method.
 
