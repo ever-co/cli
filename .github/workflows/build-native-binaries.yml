@@ -56,7 +56,8 @@ jobs:
             artifact_name: ever-cli-win32-x64-msvc
             package_dir: npm/cli-win32-x64-msvc
             # arm64 stays GitHub-hosted (owner rule 2026-11-04): our Windows runners have
-            # no MSVC ARM64 build tools to cross-compile this target.
+            # no MSVC ARM64 build tools to cross-compile this target. windows-latest is an
+            # x64 machine that cross-compiles, so the signing step below runs there too.
           - os: windows-latest
             target: aarch64-pc-windows-msvc
             binary_name: ever.exe
@@ -78,11 +79,13 @@ jobs:
         run: node ./scripts/sync-package-versions.js
 
       # Git Bash and rustup on our own Windows runners (the runner service is
-      # SYSTEM, which sees neither); a no-op on GitHub-hosted ones.
+      # SYSTEM, which sees neither), plus PowerShell 7 for the signing step;
+      # a no-op on GitHub-hosted ones.
       - name: Self-hosted Windows setup
         if: runner.os == 'Windows'
         uses: ./.github/actions/self-hosted-windows-setup
         with:
+          pwsh: 'true'
           rust: 'true'
 
       - name: Install Rust toolchain
@@ -111,6 +114,21 @@ jobs:
 
       - name: Build release binary
         run: cargo build --release --target ${{ matrix.target }}
+
+      # Authenticode-sign ever.exe before it is packaged, with the Azure Artifact Signing identity every Ever Windows
+      # app uses (owner, 2026-12-12). Forks and pull requests from forks get no secrets and build unsigned, with a
+      # warning; the endpoint, account and profile can be changed with repository variables.
+      - name: Sign ever.exe
+        if: runner.os == 'Windows'
+        uses: ./.github/actions/sign-windows-binary
+        with:
+          file: ${{ github.workspace }}\target\${{ matrix.target }}\release\${{ matrix.binary_name }}
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ vars.AZURE_CODE_SIGNING_ENDPOINT || 'https://eus.codesigning.azure.net/' }}
+          signing-account-name: ${{ vars.AZURE_CODE_SIGNING_ACCOUNT || 'ever' }}
+          certificate-profile-name: ${{ vars.AZURE_CERT_PROFILE_NAME || 'ever-public-trust' }}
 
       - name: Prepare package artifact
         shell: bash

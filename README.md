@@ -97,6 +97,20 @@ The publish workflow now verifies:
 
 If those checks fail, the workflow stops before building and publishing artifacts.
 
+### Windows code signing
+
+Both workflows Authenticode-sign `ever.exe` (x64 and arm64) right after `cargo build`, with Ever's Azure Artifact
+Signing (formerly Trusted Signing) identity: account `ever`, certificate profile `ever-public-trust`, publisher
+`Ever Co. LTD`. The step lives in `.github/actions/sign-windows-binary` and checks the result with
+`Get-AuthenticodeSignature` (status `Valid`, signer `Ever Co. LTD`, timestamped).
+
+- Secrets: `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` (a service principal with the
+  Artifact Signing Certificate Profile Signer role).
+- Optional repository variables: `AZURE_CODE_SIGNING_ENDPOINT` (default `https://eus.codesigning.azure.net/`),
+  `AZURE_CODE_SIGNING_ACCOUNT` (default `ever`), `AZURE_CERT_PROFILE_NAME` (default `ever-public-trust`).
+- Without the secrets (forks, pull requests from forks) the build workflow leaves `ever.exe` unsigned with a
+  warning. The publish workflow fails instead, so npm never gets an unsigned binary.
+
 ### Manual prerequisite check
 
 ```bash

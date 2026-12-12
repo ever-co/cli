@@ -1,0 +1,144 @@
+name: Sign a Windows binary
+description: >-
+  Authenticode-signs one Windows binary with Ever's Azure Artifact Signing
+  identity (formerly Azure Trusted Signing; account `ever`, certificate profile
+  `ever-public-trust`, publisher `Ever Co. LTD`), the one Ever Gauzy and Ever
+  Teams sign with, then checks the signature with Get-AuthenticodeSignature.
+  Without the three AZURE_* credentials (forks, pull requests from forks,
+  Dependabot) the binary stays unsigned with a warning, unless `required` is
+  'true'. Needs an x64 Windows runner with PowerShell 7 on PATH: the signing
+  action runs `shell: pwsh`, and its client has no Windows-on-Arm build.
+
+inputs:
+  file:
+    description: Absolute path of the binary to sign, in place
+    required: true
+  required:
+    description: >-
+      'true' fails the job when the credentials are missing (publishing);
+      'false' builds unsigned with a warning (CI builds, forks)
+    required: false
+    default: 'false'
+  azure-tenant-id:
+    description: Tenant of the service principal that holds the signer role
+    required: false
+    default: ''
+  azure-client-id:
+    description: Client ID of that service principal
+    required: false
+    default: ''
+  azure-client-secret:
+    description: Client secret of that service principal
+    required: false
+    default: ''
+  endpoint:
+    description: Artifact Signing account endpoint (region of the account)
+    required: false
+    default: https://eus.codesigning.azure.net/
+  signing-account-name:
+    description: Artifact Signing account
+    required: false
+    default: ever
+  certificate-profile-name:
+    description: Certificate profile in that account
+    required: false
+    default: ever-public-trust
+  publisher:
+    description: Common name the signing certificate must carry
+    required: false
+    default: Ever Co. LTD
+
+outputs:
+  signed:
+    description: "'true' when the binary was signed and its signature checked"
+    value: ${{ steps.credentials.outputs.enabled }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check signing credentials
+      id: credentials
+      shell: powershell
+      env:
+        AZURE_TENANT_ID: ${{ inputs.azure-tenant-id }}
+        AZURE_CLIENT_ID: ${{ inputs.azure-client-id }}
+        AZURE_CLIENT_SECRET: ${{ inputs.azure-client-secret }}
+        SIGNING_REQUIRED: ${{ inputs.required }}
+        SIGN_FILE: ${{ inputs.file }}
+      run: |
+        if (-not (Test-Path -LiteralPath $env:SIGN_FILE -PathType Leaf)) {
+          Write-Host "::error title=Nothing to sign::$env:SIGN_FILE does not exist."
+          exit 1
+        }
+        $missing = @('AZURE_TENANT_ID', 'AZURE_CLIENT_ID', 'AZURE_CLIENT_SECRET') |
+          Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) }
+        if ($missing) {
+          $names = $missing -join ', '
+          if ($env:SIGNING_REQUIRED -eq 'true') {
+            Write-Host "::error title=Windows signing credentials missing::$names not set: refusing to ship an unsigned $(Split-Path -Leaf $env:SIGN_FILE)."
+            exit 1
+          }
+          Write-Host "::warning title=Windows binary not signed::$names not set (forks and pull requests from forks get no secrets), so $(Split-Path -Leaf $env:SIGN_FILE) stays unsigned."
+          'enabled=false' | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding ascii
+          exit 0
+        }
+        if (-not (Get-Command pwsh.exe -ErrorAction SilentlyContinue)) {
+          Write-Host '::error title=PowerShell 7 missing::The Azure signing action runs shell: pwsh. Run ./.github/actions/self-hosted-windows-setup with pwsh: true first.'
+          exit 1
+        }
+        'enabled=true' | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding ascii
+
+    # The ArtifactSigning PowerShell module installs the `sign` .NET tool, and
+    # our own Windows machines have no .NET SDK (same step as Ever Gauzy/Teams).
+    - name: Install .NET SDK (Azure Artifact Signing)
+      if: steps.credentials.outputs.enabled == 'true'
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: '8.0.x'
+
+    # Pinned to the commit of release v2.0.0: this third-party step receives the
+    # signing credentials, so a moved tag must not change what runs.
+    - name: Sign with Azure Artifact Signing
+      if: steps.credentials.outputs.enabled == 'true'
+      uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+      with:
+        azure-tenant-id: ${{ inputs.azure-tenant-id }}
+        azure-client-id: ${{ inputs.azure-client-id }}
+        azure-client-secret: ${{ inputs.azure-client-secret }}
+        # Only the service principal above may sign: never a stray `az login`
+        # on a self-hosted machine.
+        exclude-azure-cli-credential: 'true'
+        endpoint: ${{ inputs.endpoint }}
+        signing-account-name: ${{ inputs.signing-account-name }}
+        certificate-profile-name: ${{ inputs.certificate-profile-name }}
+        files: ${{ inputs.file }}
+        file-digest: SHA256
+        timestamp-rfc3161: http://timestamp.acs.microsoft.com
+        timestamp-digest: SHA256
+
+    - name: Verify Authenticode signature
+      if: steps.credentials.outputs.enabled == 'true'
+      shell: powershell
+      env:
+        SIGN_FILE: ${{ inputs.file }}
+        PUBLISHER: ${{ inputs.publisher }}
+      run: |
+        $sig = Get-AuthenticodeSignature -LiteralPath $env:SIGN_FILE
+        $cert = $sig.SignerCertificate
+        $cn = if ($cert) { $cert.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false) } else { '' }
+        Write-Host "File:      $env:SIGN_FILE"
+        Write-Host "Status:    $($sig.Status) ($($sig.StatusMessage))"
+        Write-Host "Signer:    $(if ($cert) { $cert.Subject } else { '(none)' })"
+        Write-Host "Issuer:    $(if ($cert) { $cert.Issuer } else { '(none)' })"
+        Write-Host "Valid:     $(if ($cert) { '{0:u} to {1:u}' -f $cert.NotBefore.ToUniversalTime(), $cert.NotAfter.ToUniversalTime() } else { '(none)' })"
+        Write-Host "Timestamp: $(if ($sig.TimeStamperCertificate) { $sig.TimeStamperCertificate.Subject } else { '(none)' })"
+        Write-Host "SHA-256:   $((Get-FileHash -Algorithm SHA256 -LiteralPath $env:SIGN_FILE).Hash.ToLowerInvariant())"
+        $problems = @()
+        if ($sig.Status -ne 'Valid') { $problems += "status is $($sig.Status), not Valid" }
+        if ($cn -ne $env:PUBLISHER) { $problems += "signer CN is '$cn', not '$env:PUBLISHER'" }
+        if (-not $sig.TimeStamperCertificate) { $problems += 'no RFC 3161 timestamp' }
+        if ($problems) {
+          Write-Host "::error title=Authenticode check failed::$(Split-Path -Leaf $env:SIGN_FILE): $($problems -join '; ')"
+          exit 1
+        }
+        Write-Host "::notice title=Signed::$(Split-Path -Leaf $env:SIGN_FILE) is signed by $env:PUBLISHER (Authenticode status Valid, timestamped)."
