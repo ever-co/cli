@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use crate::catalog;
 use crate::error::{RouterError, RouterResult};
 use crate::manifest::{PluginEntry, PluginManifest};
+use crate::npm::binary_in_prefix;
 
 pub fn resolve_binary_name(product: &str) -> String {
     catalog::binary_name(product)
@@ -16,6 +17,16 @@ pub fn route(product: String, args: Vec<String>) -> RouterResult<()> {
 
 pub fn resolve_from_path(product: &str) -> Option<PathBuf> {
     which::which(resolve_binary_name(product)).ok()
+}
+
+/// Finds a product's binary where npm installed it: in `npm_prefix`, or on PATH when there is none.
+pub fn resolve_installed(product: &str, npm_prefix: Option<&Path>) -> Option<PathBuf> {
+    match npm_prefix {
+        Some(prefix) => {
+            Some(binary_in_prefix(prefix, &resolve_binary_name(product))).filter(|path| path_exists(path))
+        }
+        None => resolve_from_path(product),
+    }
 }
 
 pub fn resolve_product_binary(product: &str) -> RouterResult<PathBuf> {

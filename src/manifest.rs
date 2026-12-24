@@ -20,6 +20,9 @@ pub struct PluginEntry {
     pub source: Option<String>,
     pub version: Option<String>,
     pub installed_at: Option<String>,
+    /// Set when the package is outside npm's global folder, because a command name was taken there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub npm_prefix: Option<PathBuf>,
 }
 
 impl PluginEntry {
@@ -30,6 +33,7 @@ impl PluginEntry {
             source,
             version: None,
             installed_at: None,
+            npm_prefix: None,
         }
     }
 }

@@ -810,7 +810,7 @@ Short aliases like `teams`, `rec`, `demand` are unlikely to conflict with existi
 **Conflict resolution strategy:**
 
 1. The sub-CLI npm package registers the short alias in `bin` by default, except for the names marked "Not used" above.
-2. If a user already has a conflicting binary (e.g. another tool already installed a `docs` binary), `npm install -g` stops with `EEXIST` and installs nothing, so `ever-docs` is missing too. `ever install` should handle this case by installing the prefixed name without the short alias (not implemented yet).
+2. If a user already has a conflicting binary (e.g. another tool already installed a `docs` binary), `npm install -g` stops with `EEXIST` and installs nothing, so `ever-docs` is missing too. `ever install docs` handles this: it installs the package into `~/.ever/npm`, which is not on PATH, and registers it there. `ever docs` works, and the other program keeps its command.
 3. The `ever doctor` command should detect and report alias conflicts:
 
 ```

@@ -1,9 +1,12 @@
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
 use crate::catalog;
 use crate::error::{RouterError, RouterResult};
 use crate::commands::install::timestamp;
 use crate::manifest::{PluginEntry, PluginManifest};
-use crate::npm::{detect_global_package_version, update_global_package, update_global_packages};
-use crate::resolver::resolve_from_path;
+use crate::npm::{detect_global_package_version, update_global_packages};
+use crate::resolver::resolve_installed;
 
 pub fn run(product: Option<String>) -> RouterResult<()> {
     match product {
@@ -22,7 +25,8 @@ fn update_single(product: String) -> RouterResult<()> {
         .ok_or_else(|| RouterError::Message(format!("Unknown product '{product}'. Run: ever list")))?;
 
     println!("Updating {}...", package_name);
-    update_global_package(&package_name)?;
+    let npm_prefix = existing.and_then(|entry| entry.npm_prefix);
+    update_global_packages(&[&package_name], npm_prefix.as_deref())?;
 
     refresh_manifest_entry(&mut manifest, &product, package_name)?;
     manifest.save()?;
@@ -49,9 +53,15 @@ fn update_all() -> RouterResult<()> {
         return Ok(());
     }
 
-    let packages: Vec<&str> = installed_products.iter().map(|(_, package)| package.as_str()).collect();
-    println!("Updating {} product(s)...", packages.len());
-    update_global_packages(&packages)?;
+    println!("Updating {} product(s)...", installed_products.len());
+    let mut by_prefix: BTreeMap<Option<PathBuf>, Vec<&str>> = BTreeMap::new();
+    for (product, package) in &installed_products {
+        let npm_prefix = manifest.get(product).and_then(|entry| entry.npm_prefix.clone());
+        by_prefix.entry(npm_prefix).or_default().push(package);
+    }
+    for (npm_prefix, packages) in &by_prefix {
+        update_global_packages(packages, npm_prefix.as_deref())?;
+    }
 
     for (product, package) in installed_products {
         refresh_manifest_entry(&mut manifest, &product, package)?;
@@ -67,22 +77,23 @@ fn refresh_manifest_entry(
     product: &str,
     package_name: String,
 ) -> RouterResult<()> {
-    let binary = resolve_from_path(product).ok_or_else(|| {
+    let existing = manifest.get(product).cloned();
+    let npm_prefix = existing.as_ref().and_then(|entry| entry.npm_prefix.clone());
+    let binary = resolve_installed(product, npm_prefix.as_deref()).ok_or_else(|| {
         RouterError::Message(format!(
-            "Updated '{}', but could not find '{}' on PATH",
+            "Updated '{}', but could not find '{}'",
             package_name,
             catalog::binary_name(product)
         ))
     })?;
 
-    let existing = manifest.get(product).cloned();
     let mut entry = existing.unwrap_or_else(|| {
         PluginEntry::new(binary.clone(), Some(package_name.clone()), Some("npm".to_string()))
     });
     entry.binary = binary;
     entry.package = Some(package_name.clone());
     entry.source = Some("npm".to_string());
-    entry.version = detect_global_package_version(&package_name)?;
+    entry.version = detect_global_package_version(&package_name, npm_prefix.as_deref())?;
     entry.installed_at = Some(timestamp::iso8601_now()?);
     manifest.upsert(product.to_string(), entry);
 
