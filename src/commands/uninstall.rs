@@ -13,7 +13,8 @@ pub fn run(product: String) -> RouterResult<()> {
         .ok_or_else(|| RouterError::Message(format!("Unknown product '{product}'. Run: ever list")))?;
 
     println!("Uninstalling {}...", package_name);
-    uninstall_global_package(&package_name)?;
+    let npm_prefix = existing.as_ref().and_then(|entry| entry.npm_prefix.as_deref());
+    uninstall_global_package(&package_name, npm_prefix)?;
 
     manifest.remove(&product);
     manifest.save()?;
