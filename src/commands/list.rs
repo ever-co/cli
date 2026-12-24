@@ -22,7 +22,11 @@ pub fn run() -> RouterResult<()> {
             "not installed".to_string()
         };
 
-        println!("  - {:<12} {:<18} {}", entry.product, status, entry.npm_package);
+        let names = std::iter::once(entry.product)
+            .chain(entry.aliases.iter().copied())
+            .collect::<Vec<_>>()
+            .join(", ");
+        println!("  - {:<12} {:<18} {}", names, status, entry.npm_package);
     }
     Ok(())
 }

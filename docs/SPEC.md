@@ -158,18 +158,38 @@ The root `ever` CLI reserves the following built-in commands (these are NOT forw
 
 ## Sub-CLI Registry
 
-All product CLIs in the Ever ecosystem. Each sub-CLI exposes **three command names**: the short alias, the prefixed binary name, and the router invocation.
+### Naming Rules
+
+Every product `X` follows the same rules:
+
+| What | Name | Example |
+|---|---|---|
+| Command people type | `X` | `works` |
+| Same command through the router | `ever X` | `ever works` |
+| Binary the router looks for | `ever-X` | `ever-works` |
+| npm package and crate | `ever-X-cli` | `ever-works-cli` |
+| Server binary, if the product has one | `ever-X-server` | `ever-gauzy-server` |
+| Maintenance tool, if the product has one | `ever-X-admin` | `ever-works-admin` |
+| Project starter, if there is something to scaffold | `create-ever-X` | `create-ever-zero` |
+
+A server must not use `ever-X`: `ever X` would start it.
+
+**Router aliases:** the router also accepts `ever 0` for `ever zero`, `ever 1` for `ever one` and `ever platform` for `ever co`. An alias works everywhere a product name does, including `ever install 0`. The sub-CLI only needs to ship `ever-zero`; the manifest always stores the product name.
+
+### Products
+
+All product CLIs in the Ever ecosystem. Each sub-CLI exposes the prefixed binary name and the router invocation, and most also have a short alias. The table lists the target names; the 0.0.x placeholder packages register only the prefixed name.
 
 | Product | Short Alias | Prefixed Binary | Router Invocation | Package (npm) | Package (crate) | Status |
 |---|---|---|---|---|---|---|
 | **ever** (router) | — | `ever` | `ever <product> <cmd>` | `ever-cli` | `ever-cli` | ✅ Exists ([npm](https://www.npmjs.com/package/ever-cli)) |
 | **gauzy** | `gauzy` | `ever-gauzy` | `ever gauzy <cmd>` | `ever-gauzy-cli` | `ever-gauzy-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-gauzy-cli)) |
 | **os** | `os` | `ever-os` | `ever os <cmd>` | `ever-os-cli` | `ever-os-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-os-cli)) |
-| **teams** | `teams` | `ever-teams` | `ever teams <cmd>` | `ever-teams-cli` | `ever-teams-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-teams-cli)) |
+| **teams** | `teams` | `ever-teams` | `ever teams <cmd>` | `ever-teams-cli` | `ever-teams-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-teams-cli)); the CLI itself is still published as [`@ever-teams/cli`](https://www.npmjs.com/package/@ever-teams/cli) |
 | **works** | `works` | `ever-works` | `ever works <cmd>` | `ever-works-cli` | `ever-works-cli` | ✅ Exists ([npm](https://www.npmjs.com/package/ever-works-cli)) |
 | **rec** | `rec` | `ever-rec` | `ever rec <cmd>` | `ever-rec-cli` | `ever-rec-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-rec-cli)) |
 | **hust** | `hust` | `ever-hust` | `ever hust <cmd>` | `ever-hust-cli` | `ever-hust-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-hust-cli)) |
-| **jobs** | `jobs` | `ever-jobs` | `ever jobs <cmd>` | `ever-jobs-cli` | `ever-jobs-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-jobs-cli)) |
+| **jobs** | — | `ever-jobs` | `ever jobs <cmd>` | `ever-jobs-cli` | `ever-jobs-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-jobs-cli)) |
 | **dev** | `dev` | `ever-dev` | `ever dev <cmd>` | `ever-dev-cli` | `ever-dev-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-dev-cli)) |
 | **demand** | `demand` | `ever-demand` | `ever demand <cmd>` | `ever-demand-cli` | `ever-demand-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-demand-cli)) |
 | **traduora** | `traduora` | `ever-traduora` | `ever traduora <cmd>` | `ever-traduora-cli` | `ever-traduora-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-traduora-cli)) |
@@ -179,6 +199,21 @@ All product CLIs in the Ever ecosystem. Each sub-CLI exposes **three command nam
 | **digital** | `digital` | `ever-digital` | `ever digital <cmd>` | `ever-digital-cli` | `ever-digital-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-digital-cli)) |
 | **shop** | `shop` | `ever-shop` | `ever shop <cmd>` | `ever-shop-cli` | `ever-shop-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-shop-cli)) |
 | **iq** | `iq` | `ever-iq` | `ever iq <cmd>` | `ever-iq-cli` | `ever-iq-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-iq-cli)) |
+| **zero** | `zero`, `0` | `ever-zero` | `ever zero <cmd>`, `ever 0 <cmd>` | `ever-zero-cli` | `ever-zero-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-zero-cli)) |
+| **one** | `one`, `1` | `ever-one` | `ever one <cmd>`, `ever 1 <cmd>` | `ever-one-cli` | `ever-one-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-one-cli)) |
+| **co** (Ever Platform) | `co` | `ever-co` | `ever co <cmd>`, `ever platform <cmd>` | `ever-co-cli` | `ever-co-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-co-cli)) |
+| **fire** | `fire` | `ever-fire` | `ever fire <cmd>` | `ever-fire-cli` | `ever-fire-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-fire-cli)) |
+| **pay** | `pay` | `ever-pay` | `ever pay <cmd>` | `ever-pay-cli` | `ever-pay-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-pay-cli)) |
+| **now** | `now` | `ever-now` | `ever now <cmd>` | `ever-now-cli` | `ever-now-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-now-cli)) |
+| **ops** | `ops` | `ever-ops` | `ever ops <cmd>` | `ever-ops-cli` | `ever-ops-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-ops-cli)) |
+| **pinler** | `pinler` | `ever-pinler` | `ever pinler <cmd>` | `ever-pinler-cli` | `ever-pinler-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-pinler-cli)) |
+| **async** | `async` | `ever-async` | `ever async <cmd>` | `ever-async-cli` | `ever-async-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-async-cli)) |
+| **si** | `si` | `ever-si` | `ever si <cmd>` | `ever-si-cli` | `ever-si-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-si-cli)) |
+| **lens** | `lens` | `ever-lens` | `ever lens <cmd>` | `ever-lens-cli` | `ever-lens-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-lens-cli)) |
+| **open** | — | `ever-open` | `ever open <cmd>` | `ever-open-cli` | `ever-open-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-open-cli)) |
+| **connect** | — | `ever-connect` | `ever connect <cmd>` | `ever-connect-cli` | `ever-connect-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-connect-cli)) |
+| **recu** | `recu` | `ever-recu` | `ever recu <cmd>` | `ever-recu-cli` | `ever-recu-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-recu-cli)) |
+| **sh** | — | `ever-sh` | `ever sh <cmd>` | `ever-sh-cli` | `ever-sh-cli` | ✅ Reserved ([npm](https://www.npmjs.com/package/ever-sh-cli)) |
 
 > **Note:** The short alias (e.g. `teams`, `gauzy`) and the prefixed binary (e.g. `ever-teams`, `ever-gauzy`) both point to the same underlying executable. See **"Short Alias Commands"** below for how this is implemented.
 
@@ -560,9 +595,26 @@ The router ships with a hardcoded catalog that maps product names to package coo
   "docs":      { "npm": "ever-docs-cli",      "crate": "ever-docs-cli",      "repo": "ever-co/ever-docs-cli" },
   "digital":   { "npm": "ever-digital-cli",   "crate": "ever-digital-cli",   "repo": "ever-co/ever-digital-cli" },
   "shop":      { "npm": "ever-shop-cli",      "crate": "ever-shop-cli",      "repo": "ever-co/ever-shop-cli" },
-  "iq":        { "npm": "ever-iq-cli",        "crate": "ever-iq-cli",        "repo": "ever-co/ever-iq-cli" }
+  "iq":        { "npm": "ever-iq-cli",        "crate": "ever-iq-cli",        "repo": "ever-co/ever-iq-cli" },
+  "zero":      { "npm": "ever-zero-cli",      "crate": "ever-zero-cli", "aliases": ["0"] },
+  "one":       { "npm": "ever-one-cli",       "crate": "ever-one-cli", "aliases": ["1"] },
+  "co":        { "npm": "ever-co-cli",        "crate": "ever-co-cli", "aliases": ["platform"] },
+  "fire":      { "npm": "ever-fire-cli",      "crate": "ever-fire-cli" },
+  "pay":       { "npm": "ever-pay-cli",       "crate": "ever-pay-cli" },
+  "now":       { "npm": "ever-now-cli",       "crate": "ever-now-cli" },
+  "ops":       { "npm": "ever-ops-cli",       "crate": "ever-ops-cli" },
+  "pinler":    { "npm": "ever-pinler-cli",    "crate": "ever-pinler-cli" },
+  "async":     { "npm": "ever-async-cli",     "crate": "ever-async-cli" },
+  "si":        { "npm": "ever-si-cli",        "crate": "ever-si-cli" },
+  "lens":      { "npm": "ever-lens-cli",      "crate": "ever-lens-cli" },
+  "open":      { "npm": "ever-open-cli",      "crate": "ever-open-cli" },
+  "connect":   { "npm": "ever-connect-cli",   "crate": "ever-connect-cli" },
+  "recu":      { "npm": "ever-recu-cli",      "crate": "ever-recu-cli" },
+  "sh":        { "npm": "ever-sh-cli",        "crate": "ever-sh-cli" }
 }
 ```
+
+Entries without `repo` have no GitHub release source yet.
 
 This catalog is shipped as static data inside the router binary. It can also be augmented at runtime from a remote endpoint (e.g. `https://cli.ever.co/catalog.json`) for discovering new products without upgrading the router.
 
@@ -683,7 +735,7 @@ ever-os 0.3.1
 
 ## Short Alias Commands
 
-Every sub-CLI is meant to be accessible via a short alias that omits the `ever-` prefix. Once a sub-CLI registers its alias (see below), `teams start timer`, `works init`, and `gauzy export invoices` all work as top-level commands.
+Most sub-CLIs are meant to be accessible via a short alias that omits the `ever-` prefix. The exceptions are `connect`, `jobs`, `open` and `sh`, which already mean something else on common systems: use `ever open` or `ever-open`. Once a sub-CLI registers its alias (see below), `teams start timer`, `works init`, and `gauzy export invoices` all work as top-level commands.
 
 ### How It Works
 
@@ -724,7 +776,7 @@ Short aliases like `teams`, `rec`, `demand` are unlikely to conflict with existi
 |---|---|---|
 | `os` | Low | No standard binary uses this name |
 | `dev` | Medium | Some systems have `/dev` references; unlikely binary conflict |
-| `jobs` | ⚠️ High | `jobs` is a Bash/Zsh shell built-in for background job control |
+| `jobs` | ⛔ Not used | `jobs` is a Bash/Zsh shell built-in for background job control |
 | `tech` | Low | No known conflicts |
 | `docs` | Low | No known conflicts |
 | `shop` | Low | No known conflicts |
@@ -738,11 +790,27 @@ Short aliases like `teams`, `rec`, `demand` are unlikely to conflict with existi
 | `saas` | Low | No known conflicts |
 | `iq` | Low | No known conflicts |
 | `works` | Low | No known conflicts |
+| `zero` | Low | Homebrew has an unrelated `zero` formula |
+| `0`, `1` | Medium | Work in Bash, Zsh and cmd. PowerShell reads them as numbers, so `0 deploy` is a syntax error there: use `ever 0 deploy` |
+| `one` | Medium | The `one` npm package installs a `one` command, and so does OpenNebula |
+| `co` | Low | Often a personal shell alias for `git checkout` |
+| `fire` | Low | The `fire` npm package installs a `fire` command |
+| `pay` | Low | Homebrew has an unrelated `pay` formula |
+| `now` | Low | The `now` npm package installs a `now` command |
+| `ops` | Medium | NanoVMs OPS and Apache OpenServerless both ship an `ops` command |
+| `pinler` | None | Unique name |
+| `async` | Low | No known conflicts |
+| `si` | Medium | PowerShell aliases `si` to `Set-Item`: use `ever si` there |
+| `lens` | Low | No known conflicts |
+| `recu` | None | Unique name |
+| `open` | ⛔ Not used | `open` is a macOS command |
+| `connect` | ⛔ Not used | Ships with Git for Windows |
+| `sh` | ⛔ Not used | `sh` is the shell itself |
 
 **Conflict resolution strategy:**
 
-1. The sub-CLI npm package registers the short alias in `bin` by default.
-2. If a user already has a conflicting binary (e.g. another tool already installed a `docs` binary), npm will warn on install. The user can still invoke via `ever-docs` or `ever docs`.
+1. The sub-CLI npm package registers the short alias in `bin` by default, except for the names marked "Not used" above.
+2. If a user already has a conflicting binary (e.g. another tool already installed a `docs` binary), `npm install -g` stops with `EEXIST` and installs nothing, so `ever-docs` is missing too. `ever install` should handle this case by installing the prefixed name without the short alias (not implemented yet).
 3. The `ever doctor` command should detect and report alias conflicts:
 
 ```

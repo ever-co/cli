@@ -17,6 +17,8 @@ ever install works
 ever doctor
 ```
 
+`ever 0` is the same as `ever zero`, `ever 1` as `ever one`, and `ever platform` as `ever co`. The names of every product's command and package are in the [registry](./docs/SPEC.md#sub-cli-registry).
+
 The router does not contain product-specific business logic. It resolves and forwards commands to product CLIs such as `ever-works`.
 
 ## Current Architecture

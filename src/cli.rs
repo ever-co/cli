@@ -1,3 +1,4 @@
+use crate::catalog::canonical_name;
 use crate::error::{RouterError, RouterResult};
 
 #[derive(Debug)]
@@ -51,7 +52,7 @@ impl Cli {
             "update" => parse_update(rest)?,
             "config" => Command::Config { args: rest },
             product => Command::Route {
-                product: product.to_string(),
+                product: canonical_name(product).to_string(),
                 args: rest,
             },
         };
@@ -94,7 +95,7 @@ fn parse_install(args: Vec<String>) -> RouterResult<Command> {
                 index += 1;
             }
             value if product.is_none() => {
-                product = Some(value.to_string());
+                product = Some(canonical_name(value).to_string());
                 index += 1;
             }
             value => {
@@ -127,7 +128,7 @@ fn parse_uninstall(args: Vec<String>) -> RouterResult<Command> {
     }
 
     Ok(Command::Uninstall {
-        product: product.clone(),
+        product: canonical_name(product).to_string(),
     })
 }
 
@@ -139,6 +140,40 @@ fn parse_update(args: Vec<String>) -> RouterResult<Command> {
     }
 
     Ok(Command::Update {
-        product: args.first().cloned(),
+        product: args.first().map(|name| canonical_name(name).to_string()),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(args: &[&str]) -> Command {
+        Cli::parse(args.iter().map(|arg| arg.to_string()).collect())
+            .expect("arguments should parse")
+            .command
+    }
+
+    #[test]
+    fn routes_an_alias_and_leaves_its_arguments_alone() {
+        let (product, args) = parse(&["0", "deploy", "1", "--prod"])
+            .into_route_parts()
+            .expect("should route");
+        assert_eq!(product, "zero");
+        assert_eq!(args, ["deploy", "1", "--prod"]);
+    }
+
+    #[test]
+    fn product_commands_accept_aliases() {
+        assert!(matches!(parse(&["install", "1"]), Command::Install { product, .. } if product == "one"));
+        assert!(matches!(parse(&["uninstall", "0"]), Command::Uninstall { product } if product == "zero"));
+        assert!(matches!(parse(&["update", "platform"]), Command::Update { product: Some(product) } if product == "co"));
+        assert!(matches!(parse(&["update"]), Command::Update { product: None }));
+    }
+
+    #[test]
+    fn built_in_commands_still_win() {
+        assert!(matches!(parse(&["list"]), Command::List));
+        assert!(matches!(parse(&["doctor"]), Command::Doctor));
+    }
 }
