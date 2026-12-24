@@ -54,20 +54,21 @@ fn update_all() -> RouterResult<()> {
     }
 
     println!("Updating {} product(s)...", installed_products.len());
-    let mut by_prefix: BTreeMap<Option<PathBuf>, Vec<&str>> = BTreeMap::new();
-    for (product, package) in &installed_products {
-        let npm_prefix = manifest.get(product).and_then(|entry| entry.npm_prefix.clone());
-        by_prefix.entry(npm_prefix).or_default().push(package);
-    }
-    for (npm_prefix, packages) in &by_prefix {
-        update_global_packages(packages, npm_prefix.as_deref())?;
-    }
-
+    let mut by_prefix: BTreeMap<Option<PathBuf>, Vec<(String, String)>> = BTreeMap::new();
     for (product, package) in installed_products {
-        refresh_manifest_entry(&mut manifest, &product, package)?;
+        let npm_prefix = manifest.get(&product).and_then(|entry| entry.npm_prefix.clone());
+        by_prefix.entry(npm_prefix).or_default().push((product, package));
+    }
+    // Saved after each folder, so a failure in one does not lose what the others installed.
+    for (npm_prefix, products) in by_prefix {
+        let packages: Vec<&str> = products.iter().map(|(_, package)| package.as_str()).collect();
+        update_global_packages(&packages, npm_prefix.as_deref())?;
+        for (product, package) in products {
+            refresh_manifest_entry(&mut manifest, &product, package)?;
+        }
+        manifest.save()?;
     }
 
-    manifest.save()?;
     println!("Updated all registered npm products.");
     Ok(())
 }

@@ -36,6 +36,12 @@ pub fn resolve_product_binary(product: &str) -> RouterResult<PathBuf> {
         if path_exists(&entry.binary) {
             return Ok(entry.binary.clone());
         }
+        // Such a product is in the private folder because PATH has another program of that name.
+        if entry.npm_prefix.is_some() {
+            return Err(RouterError::ProductNotInstalled {
+                product: product.to_string(),
+            });
+        }
     }
 
     if let Some(binary) = resolve_from_path(product) {

@@ -43,8 +43,10 @@ fn npm_command(action: &str, prefix: Option<&Path>) -> RouterResult<Command> {
     Ok(command)
 }
 
+/// npm reports a taken command name as EEXIST without a system call. An EEXIST from the file system,
+/// such as a broken cache, names the call that failed.
 fn is_command_taken(stderr: &str) -> bool {
-    stderr.contains("EEXIST")
+    stderr.contains(" code EEXIST") && !stderr.contains(" syscall ")
 }
 
 pub fn detect_global_package_version(
@@ -132,6 +134,8 @@ mod tests {
         let stderr = "npm error code EEXIST\nnpm error path /usr/local/bin/one\nnpm error EEXIST: file already exists";
         assert!(is_command_taken(stderr));
         assert!(!is_command_taken("npm error code E404\nnpm error 404 Not Found"));
+        let broken_cache = "npm error code EEXIST\nnpm error syscall mkdir\nnpm error path /home/me/.npm/_cacache\nnpm error EEXIST: file already exists, mkdir '/home/me/.npm/_cacache'";
+        assert!(!is_command_taken(broken_cache));
     }
 
     #[test]

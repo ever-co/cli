@@ -1,9 +1,11 @@
+use std::path::Path;
+
 use crate::catalog;
 use crate::error::{RouterError, RouterResult};
 use crate::manifest::{PluginEntry, PluginManifest};
 use crate::npm::{
-    detect_global_package_version, install_global_package, private_prefix, uninstall_global_package,
-    InstallOutcome,
+    binary_in_prefix, detect_global_package_version, install_global_package, private_prefix,
+    uninstall_global_package, InstallOutcome,
 };
 use crate::resolver::resolve_installed;
 
@@ -52,7 +54,11 @@ pub fn run(product: String, source: Option<String>) -> RouterResult<()> {
     let old_private_copy = manifest
         .get(&product)
         .filter(|_| npm_prefix.is_none())
-        .and_then(|existing| existing.npm_prefix.clone());
+        .and_then(|existing| existing.npm_prefix.clone())
+        // npm's own global folder can be the private one, and then this is the copy just installed.
+        .filter(|prefix| {
+            !is_same_file(&binary, &binary_in_prefix(prefix, &catalog::binary_name(&product)))
+        });
     let mut plugin = PluginEntry::new(
         binary.clone(),
         Some(entry.npm_package.to_string()),
@@ -80,6 +86,10 @@ pub fn run(product: String, source: Option<String>) -> RouterResult<()> {
     }
 
     Ok(())
+}
+
+fn is_same_file(a: &Path, b: &Path) -> bool {
+    matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b)
 }
 
 pub(crate) mod timestamp {
