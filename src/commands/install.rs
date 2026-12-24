@@ -2,7 +2,8 @@ use crate::catalog;
 use crate::error::{RouterError, RouterResult};
 use crate::manifest::{PluginEntry, PluginManifest};
 use crate::npm::{
-    detect_global_package_version, install_global_package, private_prefix, InstallOutcome,
+    detect_global_package_version, install_global_package, private_prefix, uninstall_global_package,
+    InstallOutcome,
 };
 use crate::resolver::resolve_installed;
 
@@ -48,6 +49,10 @@ pub fn run(product: String, source: Option<String>) -> RouterResult<()> {
     })?;
 
     let mut manifest = PluginManifest::load_or_default()?;
+    let old_private_copy = manifest
+        .get(&product)
+        .filter(|_| npm_prefix.is_none())
+        .and_then(|existing| existing.npm_prefix.clone());
     let mut plugin = PluginEntry::new(
         binary.clone(),
         Some(entry.npm_package.to_string()),
@@ -58,6 +63,16 @@ pub fn run(product: String, source: Option<String>) -> RouterResult<()> {
     plugin.npm_prefix = npm_prefix.clone();
     manifest.upsert(product.clone(), plugin);
     manifest.save()?;
+
+    // The names are free again, so the copy from an earlier install in the private folder is unused.
+    if let Some(prefix) = old_private_copy {
+        if let Err(error) = uninstall_global_package(entry.npm_package, Some(&prefix)) {
+            eprintln!(
+                "Warning: could not remove the old copy in {}: {error}",
+                prefix.display()
+            );
+        }
+    }
 
     println!("Registered {} at {}", product, binary.display());
     if npm_prefix.is_some() {

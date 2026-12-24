@@ -174,6 +174,8 @@ Every product `X` follows the same rules:
 
 A server must not use `ever-X`: `ever X` would start it.
 
+An npm package that installs both `X` and `ever-X` also installs `ever-X-cli` for the same program. Without a command named like the package, `pnpm dlx ever-X-cli` stops with `ERR_PNPM_DLX_MULTIPLE_BINS`.
+
 **Router aliases:** the router also accepts `ever 0` for `ever zero`, `ever 1` for `ever one` and `ever platform` for `ever co`. An alias works everywhere a product name does, including `ever install 0`. The sub-CLI only needs to ship `ever-zero`; the manifest always stores the product name.
 
 ### Products
