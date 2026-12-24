@@ -36,7 +36,8 @@ fn npm_command(action: &str, prefix: Option<&Path>) -> RouterResult<Command> {
     })?;
 
     let mut command = Command::new(npm);
-    command.args([action, "-g"]);
+    // Colour codes would split the words `is_command_taken` looks for.
+    command.args([action, "-g", "--color=false"]);
     if let Some(prefix) = prefix {
         command.arg("--prefix").arg(prefix);
     }

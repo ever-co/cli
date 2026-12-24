@@ -16,8 +16,7 @@ pub fn run(product: Option<String>) -> RouterResult<()> {
 }
 
 fn update_single(product: String) -> RouterResult<()> {
-    let mut manifest = PluginManifest::load_or_default()?;
-    let existing = manifest.get(&product).cloned();
+    let existing = PluginManifest::load_or_default()?.get(&product).cloned();
     let package_name = existing
         .as_ref()
         .and_then(|entry| entry.package.clone())
@@ -28,6 +27,8 @@ fn update_single(product: String) -> RouterResult<()> {
     let npm_prefix = existing.and_then(|entry| entry.npm_prefix);
     update_global_packages(&[&package_name], npm_prefix.as_deref())?;
 
+    // Read again: another `ever install` may have saved a product while npm ran.
+    let mut manifest = PluginManifest::load_or_default()?;
     refresh_manifest_entry(&mut manifest, &product, package_name)?;
     manifest.save()?;
     println!("Updated {}.", product);
@@ -35,7 +36,7 @@ fn update_single(product: String) -> RouterResult<()> {
 }
 
 fn update_all() -> RouterResult<()> {
-    let mut manifest = PluginManifest::load_or_default()?;
+    let manifest = PluginManifest::load_or_default()?;
     let installed_products: Vec<(String, String)> = manifest
         .plugins
         .iter()
@@ -63,6 +64,7 @@ fn update_all() -> RouterResult<()> {
     for (npm_prefix, products) in by_prefix {
         let packages: Vec<&str> = products.iter().map(|(_, package)| package.as_str()).collect();
         update_global_packages(&packages, npm_prefix.as_deref())?;
+        let mut manifest = PluginManifest::load_or_default()?;
         for (product, package) in products {
             refresh_manifest_entry(&mut manifest, &product, package)?;
         }
