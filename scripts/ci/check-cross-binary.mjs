@@ -1,16 +1,18 @@
 #!/usr/bin/env node
-// Checks a binary that the build machine cannot start: right CPU, only libraries the system itself ships, and for
+// Checks a macOS or Windows binary without starting it: right CPU, only libraries the system itself ships, and for
 // macOS a low enough minimum version and an ad-hoc signature on arm64. Usage: check-cross-binary.mjs <target> <file>
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
-const OLDEST_MACOS = 11;
+// 11.0, packed as Mach-O stores it: major << 16 | minor << 8 | patch.
+const OLDEST_MACOS = 0x000b0000;
 const [target, file] = process.argv.slice(2);
 if (!target || !file) {
   console.error('Usage: check-cross-binary.mjs <target> <file>');
   process.exit(2);
 }
 
+const version = (packed) => `${packed >>> 16}.${(packed >>> 8) & 255}.${packed & 255}`;
 const cString = (bytes, at) => bytes.toString('utf8', at, bytes.indexOf(0, at));
 
 function readMachO(b) {
@@ -79,14 +81,16 @@ if (info.cpu !== target.split('-')[0]) problems.push(`built for ${info.cpu}, exp
 
 const fromSystem = mac
   ? (name) => /^\/usr\/lib\/lib(System\.B|iconv\.2|charset\.1)\.dylib$/.test(name)
-  : (name) => /^(kernel32|ntdll|advapi32|bcrypt|bcryptprimitives|ole32|shell32|userenv|ws2_32|ucrtbase|api-ms-win-[a-z0-9-]+)\.dll$/i.test(name);
+  : (name) => /^(kernel32|ntdll|advapi32|bcrypt|bcryptprimitives|combase|ole32|shell32|userenv|ws2_32|ucrtbase|api-ms-win-[a-z0-9-]+)\.dll$/i.test(name);
 const foreign = info.libraries.filter((name) => !fromSystem(name));
 if (!info.libraries.length) problems.push('no library is listed, so the file was not read correctly');
 if (foreign.length) problems.push(`needs ${foreign.join(', ')}`);
 
 if (mac) {
-  const major = info.minimum === undefined ? undefined : info.minimum >>> 16;
-  if (major === undefined || major > OLDEST_MACOS) problems.push(`needs macOS ${major}, expected ${OLDEST_MACOS} or older`);
+  if (info.minimum === undefined) problems.push('does not say which macOS it needs');
+  else if (info.minimum > OLDEST_MACOS) {
+    problems.push(`needs macOS ${version(info.minimum)}, expected ${version(OLDEST_MACOS)} or older`);
+  }
   if (info.signature !== null) {
     const bad = badPages(bytes, info.signature);
     if (bad) problems.push(`${bad} pages do not match the signature`);

@@ -46,7 +46,9 @@ runs:
         $name = "llvm-mingw-$env:LLVM_MINGW_VERSION-ucrt-x86_64"
         $dir = Join-Path $env:RUNNER_TOOL_CACHE "llvm-mingw\$env:LLVM_MINGW_VERSION\x64"
         $complete = Join-Path $dir '.complete'
-        if (-not (Test-Path -LiteralPath $complete)) {
+        # The marker holds the checksum it was unpacked from, so a new pin never reuses an old copy.
+        $cached = if (Test-Path -LiteralPath $complete) { (Get-Content -Raw -LiteralPath $complete).Trim() } else { '' }
+        if ($cached -cne $env:LLVM_MINGW_SHA256) {
           Write-Host "Fetching $name for $env:RUNNER_NAME"
           $zip = Join-Path $env:RUNNER_TEMP "$name.zip"
           $url = "https://github.com/mstorsjo/llvm-mingw/releases/download/$env:LLVM_MINGW_VERSION/$name.zip"

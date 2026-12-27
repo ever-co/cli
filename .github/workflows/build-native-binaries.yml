@@ -119,11 +119,14 @@ jobs:
         with:
           target: ${{ matrix.target }}
 
+      # crt-static: without it ever.exe needs VCRUNTIME140.dll, which a fresh Windows does not have.
       - name: Build release binary
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
         run: cargo ${{ endsWith(matrix.target, '-apple-darwin') && 'zigbuild' || 'build' }} --release --target ${{ matrix.target }}
 
-      - name: Check the cross-built binary
-        if: endsWith(matrix.target, '-apple-darwin') || matrix.target == 'aarch64-pc-windows-gnullvm'
+      - name: Check the macOS and Windows binaries
+        if: endsWith(matrix.target, '-apple-darwin') || contains(matrix.target, '-windows-')
         run: node ./scripts/ci/check-cross-binary.mjs ${{ matrix.target }} target/${{ matrix.target }}/release/${{ matrix.binary_name }}
 
       # Authenticode-sign ever.exe before it is packaged, with the Azure Artifact Signing identity every Ever Windows
