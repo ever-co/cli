@@ -37,12 +37,14 @@ jobs:
             binary_name: ever
             artifact_name: ever-cli-linux-arm64-gnu
             package_dir: npm/cli-linux-arm64-gnu
-          - os: macos-latest
+            # macOS is cross-built with Zig on Linux, so no build needs a Mac
+            # (see .github/actions/setup-cross-build).
+          - os: "${{ vars.RUNNER_LINUX_X64_4 || 'ubuntu-latest' }}"
             target: aarch64-apple-darwin
             binary_name: ever
             artifact_name: ever-cli-darwin-arm64
             package_dir: npm/cli-darwin-arm64
-          - os: macos-latest
+          - os: "${{ vars.RUNNER_LINUX_X64_4 || 'ubuntu-latest' }}"
             target: x86_64-apple-darwin
             binary_name: ever
             artifact_name: ever-cli-darwin-x64
@@ -55,11 +57,11 @@ jobs:
             binary_name: ever.exe
             artifact_name: ever-cli-win32-x64-msvc
             package_dir: npm/cli-win32-x64-msvc
-            # arm64 stays GitHub-hosted (owner rule 2026-11-04): our Windows runners have
-            # no MSVC ARM64 build tools to cross-compile this target. windows-latest is an
-            # x64 machine that cross-compiles, so the signing step below runs there too.
-          - os: windows-latest
-            target: aarch64-pc-windows-msvc
+            # Our Windows runners have no MSVC ARM64 build tools, so arm64 is cross-built
+            # with LLVM MinGW on the same x64 machines, where the signing step runs too.
+            # The package keeps its -msvc name.
+          - os: "${{ vars.RUNNER_WINDOWS_X64 && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON(vars.RUNNER_WINDOWS_X64) || 'windows-latest' }}"
+            target: aarch64-pc-windows-gnullvm
             binary_name: ever.exe
             artifact_name: ever-cli-win32-arm64-msvc
             package_dir: npm/cli-win32-arm64-msvc
@@ -112,8 +114,17 @@ jobs:
         if: matrix.target == 'aarch64-unknown-linux-gnu'
         run: echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc" >> $GITHUB_ENV
 
+      - name: Set up the cross build
+        uses: ./.github/actions/setup-cross-build
+        with:
+          target: ${{ matrix.target }}
+
       - name: Build release binary
-        run: cargo build --release --target ${{ matrix.target }}
+        run: cargo ${{ endsWith(matrix.target, '-apple-darwin') && 'zigbuild' || 'build' }} --release --target ${{ matrix.target }}
+
+      - name: Check the cross-built binary
+        if: endsWith(matrix.target, '-apple-darwin') || matrix.target == 'aarch64-pc-windows-gnullvm'
+        run: node ./scripts/ci/check-cross-binary.mjs ${{ matrix.target }} target/${{ matrix.target }}/release/${{ matrix.binary_name }}
 
       # Authenticode-sign ever.exe before it is packaged, with the Azure Artifact Signing identity every Ever Windows
       # app uses (owner, 2026-12-12). Forks and pull requests from forks get no secrets and build unsigned, with a

@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+// Checks a binary that the build machine cannot start: right CPU, only libraries the system itself ships, and for
+// macOS a low enough minimum version and an ad-hoc signature on arm64. Usage: check-cross-binary.mjs <target> <file>
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+
+const OLDEST_MACOS = 11;
+const [target, file] = process.argv.slice(2);
+if (!target || !file) {
+  console.error('Usage: check-cross-binary.mjs <target> <file>');
+  process.exit(2);
+}
+
+const cString = (bytes, at) => bytes.toString('utf8', at, bytes.indexOf(0, at));
+
+function readMachO(b) {
+  if (b.readUInt32LE(0) !== 0xfeedfacf) throw new Error('not a 64-bit Mach-O file');
+  const info = { cpu: { 0x0100000c: 'aarch64', 0x01000007: 'x86_64' }[b.readUInt32LE(4)], libraries: [], signature: null };
+  for (let i = 0, at = 32; i < b.readUInt32LE(16); i++) {
+    const command = b.readUInt32LE(at) & 0x7fffffff;
+    // LC_LOAD_DYLIB, LC_LOAD_WEAK_DYLIB, LC_REEXPORT_DYLIB
+    if ([0x0c, 0x18, 0x1f].includes(command)) info.libraries.push(cString(b, at + b.readUInt32LE(at + 8)));
+    // LC_BUILD_VERSION, LC_VERSION_MIN_MACOSX
+    if (command === 0x32) info.minimum = b.readUInt32LE(at + 12);
+    if (command === 0x24) info.minimum = b.readUInt32LE(at + 8);
+    // LC_CODE_SIGNATURE
+    if (command === 0x1d) info.signature = b.readUInt32LE(at + 8);
+    at += b.readUInt32LE(at + 4);
+  }
+  return info;
+}
+
+// Number of code pages whose hash differs from the signature's code directory.
+function badPages(b, signature) {
+  for (let i = 0; i < b.readUInt32BE(signature + 8); i++) {
+    const d = signature + b.readUInt32BE(signature + 16 + i * 8);
+    if (b.readUInt32BE(d) !== 0xfade0c02 || b[d + 37] !== 2) continue;
+    const [hashes, pages, limit, size, page] = [
+      d + b.readUInt32BE(d + 16), b.readUInt32BE(d + 28), b.readUInt32BE(d + 32), b[d + 36], 1 << b[d + 39],
+    ];
+    let bad = 0;
+    for (let n = 0; n < pages; n++) {
+      const actual = createHash('sha256').update(b.subarray(n * page, Math.min((n + 1) * page, limit))).digest();
+      if (!actual.subarray(0, size).equals(b.subarray(hashes + n * size, hashes + (n + 1) * size))) bad++;
+    }
+    return bad;
+  }
+  throw new Error('the signature has no SHA-256 code directory');
+}
+
+function readPe(b) {
+  const pe = b.readUInt32LE(0x3c);
+  if (b.toString('latin1', pe, pe + 4) !== 'PE\0\0') throw new Error('not a PE file');
+  const optional = pe + 24;
+  if (b.readUInt16LE(optional) !== 0x20b) throw new Error('not a 64-bit PE file');
+  const sections = optional + b.readUInt16LE(pe + 20);
+  const offset = (rva) => {
+    for (let i = 0; i < b.readUInt16LE(pe + 6); i++) {
+      const s = sections + i * 40;
+      const start = b.readUInt32LE(s + 12);
+      if (rva >= start && rva < start + b.readUInt32LE(s + 16)) return rva - start + b.readUInt32LE(s + 20);
+    }
+    throw new Error(`address 0x${rva.toString(16)} is in no section`);
+  };
+  const libraries = [];
+  const imports = b.readUInt32LE(optional + 120);
+  for (let at = offset(imports); b.readUInt32LE(at + 12) !== 0; at += 20) {
+    libraries.push(cString(b, offset(b.readUInt32LE(at + 12))));
+  }
+  return { cpu: { 0xaa64: 'aarch64', 0x8664: 'x86_64' }[b.readUInt16LE(pe + 4)], libraries };
+}
+
+const bytes = readFileSync(file);
+const mac = target.endsWith('-apple-darwin');
+const info = mac ? readMachO(bytes) : readPe(bytes);
+const problems = [];
+
+if (info.cpu !== target.split('-')[0]) problems.push(`built for ${info.cpu}, expected ${target.split('-')[0]}`);
+
+const fromSystem = mac
+  ? (name) => /^\/usr\/lib\/lib(System\.B|iconv\.2|charset\.1)\.dylib$/.test(name)
+  : (name) => /^(kernel32|ntdll|advapi32|bcrypt|bcryptprimitives|ole32|shell32|userenv|ws2_32|ucrtbase|api-ms-win-[a-z0-9-]+)\.dll$/i.test(name);
+const foreign = info.libraries.filter((name) => !fromSystem(name));
+if (!info.libraries.length) problems.push('no library is listed, so the file was not read correctly');
+if (foreign.length) problems.push(`needs ${foreign.join(', ')}`);
+
+if (mac) {
+  const major = info.minimum === undefined ? undefined : info.minimum >>> 16;
+  if (major === undefined || major > OLDEST_MACOS) problems.push(`needs macOS ${major}, expected ${OLDEST_MACOS} or older`);
+  if (info.signature !== null) {
+    const bad = badPages(bytes, info.signature);
+    if (bad) problems.push(`${bad} pages do not match the signature`);
+  } else if (info.cpu === 'aarch64') problems.push('has no signature, so Apple Silicon refuses to start it');
+}
+
+if (problems.length) {
+  for (const problem of problems) console.error(`::error title=${target}::${file} ${problem}`);
+  process.exit(1);
+}
+console.log(`${target}: ${file} is fine (${bytes.length} bytes, libraries: ${info.libraries.join(', ')})`);
