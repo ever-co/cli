@@ -1,4 +1,4 @@
-# x86_64 Linux wheels only: the macOS builds run on Linux x64 runners. Bump version and hash together.
+# x86_64 Linux wheels only: every build with Zig runs on a Linux x64 runner. Bump version and hash together.
 cargo-zigbuild==0.25.1 \
     --hash=sha256:629980ec64a07528b21e0493efe88780fe7faec40a473e25fcbfcff65261b76d
 ziglang==0.17.1 \

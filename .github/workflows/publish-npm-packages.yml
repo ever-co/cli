@@ -117,15 +117,8 @@ jobs:
         if: startsWith(matrix.target, 'x86_64-unknown-linux-musl')
         run: echo "CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=musl-gcc" >> $GITHUB_ENV
 
-      - name: Install aarch64 GNU cross-compilation toolchain
-        if: matrix.target == 'aarch64-unknown-linux-gnu'
-        run: sudo apt-get update && sudo apt-get install -y gcc-aarch64-linux-gnu
-
-      - name: Configure aarch64 GNU linker
-        if: matrix.target == 'aarch64-unknown-linux-gnu'
-        run: echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc" >> $GITHUB_ENV
-
       - name: Set up the cross build
+        id: cross
         uses: ./.github/actions/setup-cross-build
         with:
           target: ${{ matrix.target }}
@@ -134,10 +127,9 @@ jobs:
       - name: Build release binary
         env:
           CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
-        run: cargo ${{ endsWith(matrix.target, '-apple-darwin') && 'zigbuild' || 'build' }} --release --target ${{ matrix.target }}
+        run: cargo ${{ steps.cross.outputs.command }} --release --target ${{ steps.cross.outputs.build-target }}
 
-      - name: Check the macOS and Windows binaries
-        if: endsWith(matrix.target, '-apple-darwin') || contains(matrix.target, '-windows-')
+      - name: Check the binary
         run: node ./scripts/ci/check-cross-binary.mjs ${{ matrix.target }} target/${{ matrix.target }}/release/${{ matrix.binary_name }}
 
       # Authenticode-sign ever.exe before it is packaged, with the Azure Artifact Signing identity every Ever Windows

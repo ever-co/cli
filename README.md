@@ -81,10 +81,10 @@ The publish flow is:
 3. publish platform packages
 4. publish the main `ever-cli` package
 
-The macOS binaries are cross-built on Linux with Zig, and the Windows on ARM binary on x64 Windows with LLVM MinGW
-(`.github/actions/setup-cross-build`). The build machine cannot start them, so `scripts/ci/check-cross-binary.mjs`
-reads every macOS and Windows binary and checks the CPU, the libraries it needs, and for macOS the oldest version it runs
-on and its signature.
+The macOS and the glibc Linux binaries are built on Linux with Zig, and the Windows on ARM binary on x64 Windows with LLVM
+MinGW (`.github/actions/setup-cross-build`). They run on macOS 11, glibc 2.28 (Debian 10, Ubuntu 20.04, RHEL 8) and
+anything newer. The build machine cannot start all of them, so `scripts/ci/check-cross-binary.mjs` reads every binary and
+checks the CPU, the libraries it needs, the oldest system it runs on, and the signature for macOS on arm64.
 
 ## Publishing on NPM
 

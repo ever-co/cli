@@ -1,19 +1,46 @@
 name: Set up a cross build
 description: >-
   Installs what a runner needs to build the router for a system it does not
-  run itself: Zig on Linux for the two macOS targets, LLVM MinGW on x64 Windows
-  for Windows on ARM. Does nothing for every other target.
+  run itself, or for older versions of its own: Zig on Linux for the macOS and
+  the glibc targets, LLVM MinGW on x64 Windows for Windows on ARM. Installs
+  nothing for every other target.
 
 inputs:
   target:
     description: Rust target the job builds
     required: true
 
+outputs:
+  command:
+    description: Cargo subcommand that builds the target
+    value: ${{ steps.plan.outputs.command }}
+  build-target:
+    description: >-
+      What to pass to --target. The output still lands in target/<target>.
+    value: ${{ steps.plan.outputs.build-target }}
+
 runs:
   using: composite
   steps:
+    # glibc 2.28 is what Node 18, the oldest Node the npm package supports,
+    # needs itself. Linked against the runner's own glibc, the arm64 binary did
+    # not start on Debian 12 or Ubuntu 22.04.
+    - name: Choose the build command
+      id: plan
+      shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+      run: |
+        case "$TARGET" in
+          *-apple-darwin) command=zigbuild build_target="$TARGET" ;;
+          *-linux-gnu) command=zigbuild build_target="$TARGET.2.28" ;;
+          *) command=build build_target="$TARGET" ;;
+        esac
+        echo "command=$command" >> "$GITHUB_OUTPUT"
+        echo "build-target=$build_target" >> "$GITHUB_OUTPUT"
+
     - name: Set up Python
-      if: endsWith(inputs.target, '-apple-darwin')
+      if: steps.plan.outputs.command == 'zigbuild'
       uses: actions/setup-python@v7
       with:
         python-version: '3.14'
@@ -23,7 +50,7 @@ runs:
     # ad hoc, which Apple Silicon requires. Without a deployment target Zig asks
     # for a recent macOS and the binary refuses to start on older ones.
     - name: Install Zig and cargo-zigbuild
-      if: endsWith(inputs.target, '-apple-darwin')
+      if: steps.plan.outputs.command == 'zigbuild'
       shell: bash
       env:
         REQUIREMENTS: ${{ github.action_path }}/requirements.txt
