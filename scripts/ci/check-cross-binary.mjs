@@ -83,7 +83,13 @@ function readElf(b) {
       link: b.readUInt32LE(at + 40), count: b.readUInt32LE(at + 44),
     };
   };
-  const info = { cpu: { 183: 'aarch64', 62: 'x86_64' }[b.readUInt16LE(18)], libraries: [], versions: [] };
+  const info = { cpu: { 183: 'aarch64', 62: 'x86_64' }[b.readUInt16LE(18)], libraries: [], versions: [], loader: '' };
+  // PT_INTERP: the loader a file that is not static starts through.
+  const programs = Number(b.readBigUInt64LE(0x20));
+  for (let i = 0; i < b.readUInt16LE(0x38); i++) {
+    const at = programs + i * b.readUInt16LE(0x36);
+    if (b.readUInt32LE(at) === 3) info.loader = cString(b, Number(b.readBigUInt64LE(at + 8)));
+  }
   for (let i = 0; i < b.readUInt16LE(0x3c); i++) {
     const s = section(i);
     const text = (at) => cString(b, section(s.link).offset + at);
@@ -117,10 +123,14 @@ if (info.cpu !== target.split('-')[0]) problems.push(`built for ${info.cpu}, exp
 const foreign = info.libraries.filter((name) => !allowed.test(name));
 if (foreign.length) problems.push(`needs ${foreign.join(', ')}`);
 if (target.endsWith('-musl')) {
-  if (info.libraries.length) problems.push(`is not static, it needs ${info.libraries.join(', ')}`);
+  const needed = [info.loader, ...info.libraries].filter(Boolean);
+  if (needed.length) problems.push(`is not static, it needs ${needed.join(', ')}`);
 } else if (!info.libraries.length) problems.push('no library is listed, so the file was not read correctly');
 
 if (system === 'linux') {
+  // Such as GLIBC_ABI_DT_RELR, which only glibc 2.36 and newer offer.
+  const unknown = info.versions.filter((name) => name.startsWith('GLIBC_') && !/^GLIBC_2\.\d+(\.\d+)?$/.test(name));
+  if (unknown.length) problems.push(`needs ${unknown.join(', ')}, which glibc 2.${OLDEST_GLIBC} may not have`);
   const newest = Math.max(0, ...info.versions.map((name) => Number(/^GLIBC_2\.(\d+)/.exec(name)?.[1] ?? 0)));
   if (newest > OLDEST_GLIBC) problems.push(`needs glibc 2.${newest}, expected 2.${OLDEST_GLIBC} or older`);
 }
