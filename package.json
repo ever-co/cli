@@ -2,7 +2,7 @@
   "name": "ever-cli",
   "version": "0.1.0",
   "description": "Ever CLI router for the Ever ecosystem",
-  "license": "GPL-3.0",
+  "license": "Apache-2.0",
   "homepage": "https://ever.co",
   "main": "./bin/ever.js",
   "private": false,
