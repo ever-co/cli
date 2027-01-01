@@ -1,34 +1,36 @@
 # License
 
-Copyright © 2019-present, Ever Co. LTD. All rights reserved.
+Copyright © 2019-present, Ever Co. LTD.
 
-This software is available under different licenses
+Ever® CLI is open source. It is released under the [Apache License, Version 2.0](LICENSE).
 
-### _Ever Platform Community Edition_ License for CLI
+-   You may use, copy, change and distribute the software for any purpose, in open-source and in closed-source products.
+-   You do not have to publish your changes.
+-   When you distribute the software or a work based on it, keep the copyright and license notices and the [NOTICE](NOTICE) file, and state which files you changed.
+-   The license gives you a patent grant from the contributors. It gives you no rights to our trademarks (see below).
 
-If you decide to choose the Ever Platform Community Edition License for CLI, you must comply with the following terms:
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the [LICENSE](LICENSE) file for the full terms.
 
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License, version 3,
-as published by the Free Software Foundation.
+Some files and folders state their own license (for example fonts, icons and code that comes from other projects). Where a file or a folder states a license, that license applies to it.
 
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-GNU General Public License for more details.
+Versions of this software released before 1 January 2027 were published under the GNU General Public License, version 3 (GPL-3.0). They stay available under that license.
 
-You should have received a copy of the GNU General Public License
-along with this program. If not, see <http://www.gnu.org/licenses/>.
+### Paid plans
 
-[GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.txt)
+The software is free. When you host an App (such as Ever Gauzy or Ever Teams) yourself, its members and companies are unlimited, with or without a plan. You pay only for your own servers.
 
-### _Ever Platform Enterprise_ License
+Ever Co. LTD sells services for the software:
 
-Alternatively, commercial versions of the software must be used in accordance with the terms and conditions of separate written agreement between you and Ever Co. LTD.
+-   **Self-Hosted, Business and Unlimited plans:** membership of Ever Platform, which connects your Apps with each other and with other companies, access to Ever SI, and customer support. These plans count only the members of Ever Platform, people and AI agents.
+-   **Self-Hosted, pay once:** lifetime membership of Ever Platform and access to Ever SI for 25 members. Customer support is paid separately.
+-   **Cloud**, for the Apps that offer it: we run the App for you. A plan counts everyone who works in the App, people and AI agents.
 
-For more information about Ever Platform Enterprise License please contact <mailto:ever@ever.co>.
+Plans and prices: <https://ever.co/pricing>. Ever Platform itself is not open source, the Apps are.
 
-#### The default Ever Platform license, without a valid Ever Platform Enterprise License agreement, is the Ever Platform Community Edition License.
+A commercial license bought with a single payment before this change stays valid, and its holder is a lifetime
+member of Ever Platform. A commercial license paid as a subscription continues as a membership at the same price.
+
+We support the open-source community. Genuine non-profit and open-source projects get membership of Ever Platform free of charge, with no limit on members (AI credits are not included), and we're happy to help with a free hosting option (subject to [acceptance criteria](https://github.com/ever-co/gauzy/wiki/Free-license-and-hosting-for-Non-profit-and-Open-Source-projects)). Feel free to contact us at <mailto:ever@ever.co> to make a request.
 
 ## Credits
 
