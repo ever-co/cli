@@ -13,7 +13,8 @@
     "arm64"
   ],
   "files": [
-    "ever.exe"
+    "ever.exe",
+    "NOTICE"
   ],
   "preferUnpacked": true,
   "license": "Apache-2.0",

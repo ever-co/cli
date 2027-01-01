@@ -32,11 +32,11 @@ fs.mkdirSync(outputDir, { recursive: true });
 const packageJsonPath = path.join(packageDir, 'package.json');
 const pkg = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
 const binaryName = pkg.files[0];
-const licensePath = path.join(repoRoot, 'LICENSE.md');
+const licenseFiles = ['LICENSE', 'LICENSE.md', 'NOTICE'];
 
 fs.copyFileSync(packageJsonPath, path.join(outputDir, 'package.json'));
-if (fs.existsSync(licensePath)) {
-  fs.copyFileSync(licensePath, path.join(outputDir, 'LICENSE.md'));
+for (const name of licenseFiles) {
+  fs.copyFileSync(path.join(repoRoot, name), path.join(outputDir, name));
 }
 fs.copyFileSync(path.join(repoRoot, 'README.md'), path.join(outputDir, 'README.md'));
 fs.copyFileSync(binaryPath, path.join(outputDir, binaryName));

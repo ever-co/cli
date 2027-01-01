@@ -13,7 +13,8 @@
     "arm64"
   ],
   "files": [
-    "ever"
+    "ever",
+    "NOTICE"
   ],
   "preferUnpacked": true,
   "license": "Apache-2.0",
