@@ -132,4 +132,8 @@ CircleCI is kept as an additional build verification path and no longer document
 
 ## License
 
-See [LICENSE.md](./LICENSE.md).
+Ever® CLI is open source under the [Apache License, Version 2.0](LICENSE). Copyright © 2019-present, Ever Co. LTD (see [NOTICE](NOTICE)).
+
+You may use, change and distribute it, in open-source and in closed-source products, under the terms of that license. Please see [LICENSE.md](LICENSE.md) for more information.
+
+We support the open-source community. If you're building awesome non-profit/open-source projects, we're happy to help with a free hosting option (subject to [acceptance criteria](https://github.com/ever-co/gauzy/wiki/Free-license-and-hosting-for-Non-profit-and-Open-Source-projects)). Feel free to contact us at <mailto:ever@ever.co> to make a request.
